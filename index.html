@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game no Pão - Arcade & Menu</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-primary: #050508;
+      --bg-card: #120f1d;
+      --gold-arcade: #FFB800;
+      --gold-glow: rgba(255, 184, 0, 0.6);
+      --neon-pink: #FF007F;
+      --neon-blue: #00F0FF;
+      --hp-red: #FF3333;
+      --level-green: #00FF66;
+      --font-pixel: 'Press Start 2P', cursive;
+      --font-vt: 'VT323', monospace;
+      --font-ui: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: #FFFFFF;
+      font-family: var(--font-ui);
+      overflow-x: hidden;
+    }
+
+    .crt-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%);
+      background-size: 100% 4px;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    #intro-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: var(--bg-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      cursor: pointer;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      overflow: hidden;
+    }
+
+    .start-prompt {
+      font-family: var(--font-pixel);
+      color: var(--gold-arcade);
+      font-size: 1.2rem;
+      text-align: center;
+      line-height: 1.8;
+      animation: blink 0.8s infinite alternate;
+      text-shadow: 0 0 10px var(--gold-glow);
+      z-index: 2;
+    }
+
+    @keyframes blink {
+      from { opacity: 1; }
+      to { opacity: 0.2; }
+    }
+
+    .hadouken-container {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    .hadouken-gif {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+    }
+
+    #intro-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .hero-section {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+      position: relative;
+      perspective: 1200px;
+      overflow: hidden;
+    }
+
+    #bg-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    .arcade-machine {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      background: linear-gradient(180deg, #1f1a2e 0%, #0d0a15 100%);
+      border: 4px solid var(--gold-arcade);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 0 50px var(--gold-glow), 0 0 20px var(--neon-pink);
+      transform: rotateX(8deg) rotateY(-2deg);
+      transition: transform 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .arcade-machine:hover {
+      transform: rotateX(0deg) rotateY(0deg) scale(1.02);
+      box-shadow: 0 0 70px var(--gold-glow), 0 0 30px var(--neon-blue);
+    }
+
+    .marquee {
+      background: #000;
+      border: 2px solid var(--gold-arcade);
+      color: var(--gold-arcade);
+      font-family: var(--font-pixel);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 14px;
+      border-radius: 8px;
+      box-shadow: inset 0 0 10px var(--gold-glow), 0 0 15px var(--gold-glow);
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+      text-shadow: 0 0 8px var(--gold-arcade);
+    }
+
+    .screen-crt {
+      background: radial-gradient(circle, #0f172a 0%, #000000 100%);
+      border: 4px solid #222;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: inset 0 0 25px var(--neon-blue);
+      margin-bottom: 25px;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen-title {
+      font-family: var(--font-pixel);
+      color: var(--gold-arcade);
+      font-size: 1.1rem;
+      margin-bottom: 15px;
+      text-shadow: 0 0 10px var(--gold-glow);
+    }
+
+    .screen-subtitle {
+      font-family: var(--font-vt);
+      color: #FFF;
+      font-size: 1.6rem;
+      margin-bottom: 20px;
+    }
+
+    .credit-tag {
+      font-family: var(--font-pixel);
+      font-size: 0.65rem;
+      color: var(--neon-blue);
+      animation: blink 1s infinite alternate;
+      text-shadow: 0 0 5px var(--neon-blue);
+    }
+
+    /* ESTILOS DO RODÍZIO */
+    #rodizio-screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .timer-container {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      border: 1px solid var(--neon-pink);
+      padding: 6px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      box-shadow: 0 0 10px var(--neon-pink);
+    }
+
+    .timer-label {
+      font-family: var(--font-pixel);
+      font-size: 0.5rem;
+      color: var(--neon-blue);
+      margin-bottom: 4px;
+    }
+
+    .timer-clock {
+      font-family: var(--font-vt);
+      font-size: 1.6rem;
+      color: var(--gold-arcade);
+      letter-spacing: 2px;
+      text-shadow: 0 0 8px var(--gold-arcade);
+    }
+
+    .rodizio-banner {
+      width: 100%;
+      height: 160px;
+      border-radius: 8px;
+      border: 2px solid var(--gold-arcade);
+      object-fit: cover;
+      box-shadow: 0 0 12px var(--gold-glow);
+    }
+
+    .rodizio-footer {
+      font-family: var(--font-pixel);
+      font-size: 0.55rem;
+      color: var(--level-green);
+      margin-top: 10px;
+      text-shadow: 0 0 5px var(--level-green);
+    }
+
+    /* ESTILOS DO TETRIS */
+    .tetris-wrapper {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tetris-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .mascot-side {
+      width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .mascot-img {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 6px var(--gold-glow));
+    }
+
+    .mascot-label {
+      font-family: var(--font-pixel);
+      font-size: 0.5rem;
+      color: var(--gold-arcade);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    #tetris-canvas {
+      background: #000;
+      border: 2px solid var(--neon-blue);
+      box-shadow: 0 0 10px var(--neon-blue);
+    }
+
+    .tetris-info {
+      width: 90px;
+      font-family: var(--font-pixel);
+      font-size: 0.55rem;
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .tetris-info span {
+      color: var(--level-green);
+      display: block;
+      margin-top: 4px;
+    }
+
+    .tetris-controls-hint {
+      font-family: var(--font-pixel);
+      font-size: 0.5rem;
+      color: #888;
+      margin-top: 10px;
+    }
+
+    .control-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #120f1d;
+      padding: 18px;
+      border-radius: 12px;
+      border: 2px solid #2e2640;
+    }
+
+    .joystick-container {
+      width: 50px;
+      height: 50px;
+      background: #08060c;
+      border-radius: 50%;
+      border: 3px solid #3a3250;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .joystick-ball {
+      width: 26px;
+      height: 26px;
+      background: radial-gradient(circle at 30% 30%, #ff6666, var(--hp-red));
+      border-radius: 50%;
+      box-shadow: 0 5px 0 #800000, 0 0 8px var(--hp-red);
+    }
+
+    .arcade-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-arcade {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .btn-red { 
+      background: radial-gradient(circle at 30% 30%, #ff6666, var(--hp-red));
+      box-shadow: 0 4px 0 #800000, 0 0 8px var(--hp-red);
+    }
+
+    .btn-green { 
+      background: radial-gradient(circle at 30% 30%, #66ff99, var(--level-green));
+      box-shadow: 0 4px 0 #008033, 0 0 8px var(--level-green);
+    }
+
+    .btn-blue { 
+      background: radial-gradient(circle at 30% 30%, #66f0ff, var(--neon-blue));
+      box-shadow: 0 4px 0 #008080, 0 0 8px var(--neon-blue);
+    }
+
+    .btn-arcade:active {
+      transform: translateY(3px);
+    }
+
+    .insert-coin-container {
+      margin-top: 22px;
+    }
+
+    .btn-coin {
+      display: block;
+      width: 100%;
+      font-family: var(--font-pixel);
+      font-size: 0.85rem;
+      padding: 18px;
+      color: #000;
+      background: linear-gradient(180deg, #ffe066 0%, var(--gold-arcade) 100%);
+      text-decoration: none;
+      border: 3px solid #FFF;
+      box-shadow: 0 6px 0 #b38100, 0 0 15px var(--gold-glow);
+      border-radius: 8px;
+      text-transform: uppercase;
+      text-align: center;
+      transition: transform 0.1s;
+    }
+
+    .btn-coin:hover {
+      transform: translateY(-2px);
+    }
+
+    .best-sellers-section {
+      position: relative;
+      z-index: 1;
+      padding: 80px 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-title-container {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+
+    .section-title {
+      font-family: var(--font-pixel);
+      color: var(--gold-arcade);
+      font-size: 1.6rem;
+      text-shadow: 0 0 15px var(--gold-glow);
+      margin-bottom: 10px;
+    }
+
+    .section-subtitle {
+      font-family: var(--font-vt);
+      color: var(--neon-blue);
+      font-size: 1.4rem;
+      letter-spacing: 1px;
+    }
+
+    .burgers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 25px;
+    }
+
+    .burger-card {
+      background: var(--bg-card);
+      border: 2px solid #2a223d;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .burger-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--gold-arcade);
+      box-shadow: 0 0 20px rgba(255, 184, 0, 0.2);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+      gap: 15px;
+    }
+
+    .burger-info {
+      flex: 1;
+    }
+
+    .burger-name {
+      font-family: var(--font-pixel);
+      color: var(--gold-arcade);
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+    }
+
+    .burger-desc {
+      font-size: 0.88rem;
+      color: #b3b3b3;
+      line-height: 1.5;
+    }
+
+    .burger-img {
+      width: 110px;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 2px solid #3d3156;
+      flex-shrink: 0;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid #221a33;
+    }
+
+    .burger-price {
+      font-family: var(--font-pixel);
+      color: var(--level-green);
+      font-size: 0.95rem;
+      text-shadow: 0 0 8px rgba(0, 255, 102, 0.3);
+    }
+
+    .order-btn {
+      font-family: var(--font-pixel);
+      font-size: 0.65rem;
+      padding: 10px 14px;
+      background: var(--hp-red);
+      color: #FFF;
+      text-decoration: none;
+      border-radius: 4px;
+      border: 2px solid #FFF;
+      box-shadow: 0 3px 0 #800;
+      transition: transform 0.1s;
+    }
+
+    .order-btn:hover {
+      transform: translateY(-2px);
+      background: #ff4d4d;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="crt-overlay"></div>
+
+  <!-- INTRO HADOUKEN -->
+  <div id="intro-screen" onclick="triggerHadouken()">
+    <div id="start-prompt" class="start-prompt">
+      PRESS START TO EAT<br><br>
+      <span style="font-size: 0.7rem; color: #aaa;">(CLIQUE NA TELA)</span>
+    </div>
+    
+    <div id="hadouken-container" class="hadouken-container">
+      <img id="hadouken-img" src="" alt="Ryu Hadouken" class="hadouken-gif">
+    </div>
+  </div>
+
+  <!-- HERO SECTION -->
+  <section class="hero-section">
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="arcade-machine">
+      <div class="marquee">★ GAME NO PÃO ★</div>
+      
+      <div class="screen-crt">
+        <!-- Tela Padrão -->
+        <div id="default-screen">
+          <h1 class="screen-title">LEVEL UP!</h1>
+          <p class="screen-subtitle" id="screen-text">O Hambúrguer Mais Épico da Cidade</p>
+          <span class="credit-tag">INSERT COIN TO START</span>
+        </div>
+
+        <!-- Tela do Rodízio (Botão Azul) -->
+        <div id="rodizio-screen">
+          <div class="timer-container">
+            <div class="timer-label">GRANDE RODÍZIO COMEÇA EM:</div>
+            <div class="timer-clock" id="countdown">00d 00h 00m 00s</div>
+          </div>
+          <img src="rodizio.jpg" alt="Anúncio do Rodízio" class="rodizio-banner">
+          <div class="rodizio-footer">AMANHÃ ÀS 18:00 HS</div>
+        </div>
+
+        <!-- Tela do Tetris (Botão Verde) -->
+        <div id="tetris-screen" class="tetris-wrapper">
+          <div class="tetris-container">
+            <div class="mascot-side">
+              <img src="image.png" alt="Mascote Game no Pão" class="mascot-img">
+              <span class="mascot-label">CHEF BURGER</span>
+            </div>
+
+            <canvas id="tetris-canvas" width="120" height="200"></canvas>
+
+            <div class="tetris-info">
+              <div>SCORE<span id="tetris-score">0</span></div>
+              <div>LINES<span id="tetris-lines">0</span></div>
+            </div>
+          </div>
+          <div class="tetris-controls-hint">SETAS: MOVER/GIRAR</div>
+        </div>
+      </div>
+
+      <div class="control-panel">
+        <div class="joystick-container">
+          <div class="joystick-ball"></div>
+        </div>
+        
+        <div class="arcade-buttons">
+          <button class="btn-arcade btn-red" onclick="scrollToBestSellers()" title="Ver Melhores Pedidos"></button>
+          <button class="btn-arcade btn-green" onclick="startTetrisGame()" title="Jogar Tetris"></button>
+          <!-- Botão Azul mostra o Anúncio do Rodízio -->
+          <button class="btn-arcade btn-blue" onclick="showRodizioScreen()" title="Ver Rodízio de Amanhã"></button>
+        </div>
+      </div>
+
+      <div class="insert-coin-container">
+        <a href="https://app.cardapioweb.com/gamenopao" target="_blank" class="btn-coin">Acessar Cardápio</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO MELHORES PEDIDOS -->
+  <section id="best-sellers" class="best-sellers-section">
+    <div class="section-title-container">
+      <h2 class="section-title">MELHORES PEDIDOS</h2>
+      <p class="section-subtitle">SELEÇÃO DOS NOSSOS HAMBÚRGUERES MAIS ÉPICOS</p>
+    </div>
+
+    <div class="burgers-grid">
+      <div class="burger-card">
+        <div class="card-header">
+          <div class="burger-info">
+            <h3 class="burger-name">Halo</h3>
+            <p class="burger-desc">Pão australiano de 150g com blend para hambúrguer, farofa de bacon crocante, cebola caramelizada e um molho especial...</p>
+          </div>
+          <img src="halo.jpg" alt="Halo" class="burger-img">
+        </div>
+        <div class="card-footer">
+          <span class="burger-price">R$ 28,99</span>
+          <a href="https://app.cardapioweb.com/gamenopao" target="_blank" class="order-btn">PEDIR NOW</a>
+        </div>
+      </div>
+
+      <div class="burger-card">
+        <div class="card-header">
+          <div class="burger-info">
+            <h3 class="burger-name">Star Wars</h3>
+            <p class="burger-desc">Experimente nosso pão brioche recheado com 150g de hambúrguer suculento, anéis de cebola crocantes, requeijão catupiry...</p>
+          </div>
+          <img src="star wars.jpg" alt="Star Wars" class="burger-img">
+        </div>
+        <div class="card-footer">
+          <span class="burger-price">R$ 29,99</span>
+          <a href="https://app.cardapioweb.com/gamenopao" target="_blank" class="order-btn">PEDIR NOW</a>
+        </div>
+      </div>
+
+      <div class="burger-card">
+        <div class="card-header">
+          <div class="burger-info">
+            <h3 class="burger-name">FIFA</h3>
+            <p class="burger-desc">Pão brioche com 150g de hambúrguer e 120g de queijo catupiry empanado, acompanhado de molho barbecue e molho...</p>
+          </div>
+          <img src="fifa.jpg" alt="FIFA" class="burger-img">
+        </div>
+        <div class="card-footer">
+          <span class="burger-price">R$ 31,99</span>
+          <a href="https://app.cardapioweb.com/gamenopao" target="_blank" class="order-btn">PEDIR NOW</a>
+        </div>
+      </div>
+
+      <div class="burger-card">
+        <div class="card-header">
+          <div class="burger-info">
+            <h3 class="burger-name">Minecraft</h3>
+            <p class="burger-desc">Saboreie nosso pão brioche com 150g de hambúrguer, cream cheese, camarões empanados na farinha panko, alface...</p>
+          </div>
+          <img src="minecraft.jpg" alt="Minecraft" class="burger-img">
+        </div>
+        <div class="card-footer">
+          <span class="burger-price">R$ 32,99</span>
+          <a href="https://app.cardapioweb.com/gamenopao" target="_blank" class="order-btn">PEDIR NOW</a>
+        </div>
+      </div>
+
+      <div class="burger-card">
+        <div class="card-header">
+          <div class="burger-info">
+            <h3 class="burger-name">FREE FIRE</h3>
+            <p class="burger-desc">Pão brioche macio, acompanhado de dois hambúrgueres de 150g com blend especial, queijo cheddar derretido, bacon...</p>
+          </div>
+          <img src="frefire.jpg" alt="FREE FIRE" class="burger-img">
+        </div>
+        <div class="card-footer">
+          <span class="burger-price">R$ 35,99</span>
+          <a href="https://app.cardapioweb.com/gamenopao" target="_blank" class="order-btn">PEDIR NOW</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const gifUrl = "https://i.giphy.com/1o3CRZl4Lcwnu.webp";
+    let isTriggered = false;
+
+    function triggerHadouken() {
+      if (isTriggered) return;
+      isTriggered = true;
+
+      const promptText = document.getElementById('start-prompt');
+      const container = document.getElementById('hadouken-container');
+      const gifImg = document.getElementById('hadouken-img');
+      const introScreen = document.getElementById('intro-screen');
+
+      promptText.style.display = 'none';
+      gifImg.src = gifUrl;
+      container.style.display = 'block';
+
+      setTimeout(() => {
+        introScreen.classList.add('fade-out');
+      }, 1800);
+    }
+
+    function scrollToBestSellers() {
+      const section = document.getElementById('best-sellers');
+      section.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* CONTROLE DAS TELAS */
+    function showDefaultScreen() {
+      document.getElementById('default-screen').style.display = 'block';
+      document.getElementById('tetris-screen').style.display = 'none';
+      document.getElementById('rodizio-screen').style.display = 'none';
+      stopTetris();
+    }
+
+    function showRodizioScreen() {
+      document.getElementById('default-screen').style.display = 'none';
+      document.getElementById('tetris-screen').style.display = 'none';
+      document.getElementById('rodizio-screen').style.display = 'flex';
+      stopTetris();
+      startCountdown();
+    }
+
+    /* LÓGICA DO CRONÔMETRO */
+    let countdownInterval = null;
+
+    function startCountdown() {
+      clearInterval(countdownInterval);
+
+      // Define a data-alvo para amanhã às 18:00h
+      const now = new Date();
+      const targetDate = new Date();
+      targetDate.setDate(now.getDate() + 1);
+      targetDate.setHours(18, 0, 0, 0);
+
+      function updateClock() {
+        const currentTime = new Date().getTime();
+        const difference = targetDate.getTime() - currentTime;
+
+        if (difference <= 0) {
+          document.getElementById('countdown').textContent = "É HOJE! ÁS 18:00 HS";
+          clearInterval(countdownInterval);
+          return;
+        }
+
+        const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+        const pad = n => String(n).padStart(2, '0');
+        document.getElementById('countdown').textContent = `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`;
+      }
+
+      updateClock();
+      countdownInterval = setInterval(updateClock, 1000);
+    }
+
+    /* ENGINE DO TETRIS */
+    const tCanvas = document.getElementById('tetris-canvas');
+    const tCtx = tCanvas.getContext('2d');
+    const COLS = 10;
+    const ROWS = 20;
+    const BLOCK_SIZE = 12;
+
+    let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    let score = 0;
+    let lines = 0;
+    let gameInterval = null;
+    let currentPiece = null;
+
+    const SHAPES = [
+      [[1, 1, 1, 1]],
+      [[1, 1], [1, 1]],
+      [[0, 1, 0], [1, 1, 1]],
+      [[1, 0, 0], [1, 1, 1]],
+      [[0, 0, 1], [1, 1, 1]]
+    ];
+
+    const COLORS = ['#00F0FF', '#FFB800', '#FF007F', '#00FF66', '#FF3333'];
+
+    function createPiece() {
+      const index = Math.floor(Math.random() * SHAPES.length);
+      return {
+        shape: SHAPES[index],
+        color: COLORS[index],
+        x: Math.floor(COLS / 2) - 1,
+        y: 0
+      };
+    }
+
+    function drawBlock(x, y, color) {
+      tCtx.fillStyle = color;
+      tCtx.fillRect(x * BLOCK_SIZE, y * BLOCK_SIZE, BLOCK_SIZE - 1, BLOCK_SIZE - 1);
+    }
+
+    function drawTetris() {
+      tCtx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c]) drawBlock(c, r, grid[r][c]);
+        }
+      }
+
+      if (currentPiece) {
+        currentPiece.shape.forEach((row, dy) => {
+          row.forEach((value, dx) => {
+            if (value) drawBlock(currentPiece.x + dx, currentPiece.y + dy, currentPiece.color);
+          });
+        });
+      }
+    }
+
+    function collide(px, py, shape) {
+      for (let r = 0; r < shape.length; r++) {
+        for (let c = 0; c < shape[r].length; c++) {
+          if (shape[r][c]) {
+            let newX = px + c;
+            let newY = py + r;
+            if (newX < 0 || newX >= COLS || newY >= ROWS) return true;
+            if (newY >= 0 && grid[newY][newX]) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function mergePiece() {
+      currentPiece.shape.forEach((row, dy) => {
+        row.forEach((value, dx) => {
+          if (value && (currentPiece.y + dy) >= 0) {
+            grid[currentPiece.y + dy][currentPiece.x + dx] = currentPiece.color;
+          }
+        });
+      });
+    }
+
+    function clearLines() {
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (grid[r].every(cell => cell !== 0)) {
+          grid.splice(r, 1);
+          grid.unshift(Array(COLS).fill(0));
+          score += 100;
+          lines++;
+          document.getElementById('tetris-score').textContent = score;
+          document.getElementById('tetris-lines').textContent = lines;
+          r++;
+        }
+      }
+    }
+
+    function rotate(matrix) {
+      return matrix[0].map((_, i) => matrix.map(row => row[i]).reverse());
+    }
+
+    function updateTetris() {
+      if (!currentPiece) return;
+
+      if (!collide(currentPiece.x, currentPiece.y + 1, currentPiece.shape)) {
+        currentPiece.y++;
+      } else {
+        mergePiece();
+        clearLines();
+        currentPiece = createPiece();
+
+        if (collide(currentPiece.x, currentPiece.y, currentPiece.shape)) {
+          stopTetris();
+          alert("GAME OVER! Pontuação: " + score);
+          startTetrisGame();
+          return;
+        }
+      }
+      drawTetris();
+    }
+
+    function startTetrisGame() {
+      stopTetris();
+      
+      document.getElementById('default-screen').style.display = 'none';
+      document.getElementById('rodizio-screen').style.display = 'none';
+      document.getElementById('tetris-screen').style.display = 'block';
+
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      score = 0;
+      lines = 0;
+      document.getElementById('tetris-score').textContent = score;
+      document.getElementById('tetris-lines').textContent = lines;
+
+      currentPiece = createPiece();
+      drawTetris();
+      gameInterval = setInterval(updateTetris, 350);
+    }
+
+    function stopTetris() {
+      if (gameInterval) {
+        clearInterval(gameInterval);
+        gameInterval = null;
+      }
+    }
+
+    window.addEventListener('keydown', e => {
+      const tetrisScreen = document.getElementById('tetris-screen');
+      if (!currentPiece || tetrisScreen.style.display !== 'block') return;
+
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+
+      if (e.key === 'ArrowLeft' && !collide(currentPiece.x - 1, currentPiece.y, currentPiece.shape)) {
+        currentPiece.x--;
+      } else if (e.key === 'ArrowRight' && !collide(currentPiece.x + 1, currentPiece.y, currentPiece.shape)) {
+        currentPiece.x++;
+      } else if (e.key === 'ArrowDown') {
+        updateTetris();
+      } else if (e.key === 'ArrowUp' || e.key === ' ') {
+        const rotated = rotate(currentPiece.shape);
+        if (!collide(currentPiece.x, currentPiece.y, rotated)) {
+          currentPiece.shape = rotated;
+        }
+      }
+      drawTetris();
+    });
+
+    /* ANIMAÇÃO DE FUNDO CANVAS */
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const stars = Array.from({ length: 80 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height * 0.6,
+      size: Math.random() * 2,
+      alpha: Math.random(),
+      speed: 0.02 + Math.random() * 0.03
+    }));
+
+    let gridOffset = 0;
+
+    function drawBackground() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      gradient.addColorStop(0, '#05050d');
+      gradient.addColorStop(0.6, '#180e29');
+      gradient.addColorStop(1, '#050508');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      stars.forEach(star => {
+        star.alpha += star.speed;
+        if (star.alpha > 1 || star.alpha < 0) star.speed = -star.speed;
+        ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(star.alpha)})`;
+        ctx.fillRect(star.x, star.y, star.size, star.size);
+      });
+
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+      ctx.lineWidth = 1;
+
+      const horizon = canvas.height * 0.65;
+      const step = 40;
+
+      for (let x = -canvas.width; x < canvas.width * 2; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x, canvas.height);
+        ctx.lineTo(canvas.width / 2 + (x - canvas.width / 2) * 0.1, horizon);
+        ctx.stroke();
+      }
+
+      gridOffset = (gridOffset + 0.8) % step;
+      for (let y = horizon; y < canvas.height; y += step) {
+        let animatedY = y + gridOffset;
+        if (animatedY < canvas.height) {
+          ctx.beginPath();
+          ctx.moveTo(0, animatedY);
+          ctx.lineTo(canvas.width, animatedY);
+          ctx.stroke();
+        }
+      }
+
+      requestAnimationFrame(drawBackground);
+    }
+
+    drawBackground();
+  </script>
+</body>
+</html>
